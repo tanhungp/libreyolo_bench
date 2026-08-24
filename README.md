@@ -58,9 +58,16 @@ uv run ruff check .
 - `configs/smoke.yaml`: CPU-safe, one model, FP32 batch 1 inference.
 - `configs/training-smoke.yaml`: one YOLOv9 model and one `coco8` epoch.
 - `configs/standard.yaml`: YOLOv9/YOLOX, batch 1/8, FP32/FP16, and training.
+- `configs/dgx-spark.yaml`: the standard CUDA matrix labelled for DGX Spark.
+- `configs/nvidia-t4.yaml`: the same comparison matrix labelled for a T4 GPU.
 
-Edit `execution.device` and `execution.platform_label` before a real run. Keep the
-same workload file and software lock when comparing machines.
+The DGX Spark and T4 profiles are ready to run as-is on their named platform. For
+other systems, copy `standard.yaml`, then set `execution.device` and
+`execution.platform_label`. Keep all other workload settings and the software lock
+the same when comparing machines.
+
+For copy-paste DGX Spark, T4, and generic NVIDIA workflows, see the
+[CUDA quick guide](docs/cuda-quickstart.md).
 
 Useful filters:
 

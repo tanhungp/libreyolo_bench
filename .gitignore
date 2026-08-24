@@ -15,3 +15,6 @@ weights/
 .lybench-transient/
 .pytest_cache/
 .ruff_cache/
+
+# Machine-local workload copies
+configs/*.local.yaml

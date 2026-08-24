@@ -334,9 +334,11 @@ Proposed layout:
 ```text
 libreyolo_bench/
 ├── configs/
+│   ├── dgx-spark.yaml
+│   ├── nvidia-t4.yaml
 │   ├── smoke.yaml
-│   ├── training-smoke.yaml
-│   └── standard.yaml
+│   ├── standard.yaml
+│   └── training-smoke.yaml
 ├── docker/
 │   └── Dockerfile
 ├── docs/
