@@ -29,6 +29,33 @@ def test_standard_matrix_count():
     assert len(cases) == 26
 
 
+@pytest.mark.parametrize(
+    "config_name,device,platform_label",
+    [
+        ("apple-m2-model-suite.yaml", "mps", "apple-m2"),
+        ("dgx-spark-model-suite.yaml", "cuda:0", "dgx-spark"),
+        ("nvidia-t4-model-suite.yaml", "cuda:0", "nvidia-t4"),
+    ],
+)
+def test_hardware_model_suite_matrix(config_name, device, platform_label):
+    workload = load_workload(ROOT / "configs" / config_name)
+    cases = expand_cases(workload)
+    model_ids = {case["model"]["id"] for case in cases}
+
+    assert workload.resolved["execution"]["device"] == device
+    assert workload.resolved["execution"]["platform_label"] == platform_label
+    assert model_ids == {
+        "yolo9t",
+        "yolo9c",
+        "yolox-s",
+        "rtdetr-r18",
+        "dfine-n",
+        "deimv2-pico",
+    }
+    # 6 models * 2 batches * 2 precisions * 3 repeats + 6 training cases.
+    assert len(cases) == 78
+
+
 def test_relative_inference_source_resolves_against_workload(tmp_path):
     image = tmp_path / "image.jpg"
     image.write_bytes(b"not decoded during validation")

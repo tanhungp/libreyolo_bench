@@ -70,6 +70,51 @@ The standard workload currently exercises:
 - 10 warmups, 50 measured requests, and 3 fresh-process repeats; and
 - three training epochs at batch 8.
 
+### Run the broader model suite
+
+The baseline profiles above intentionally stay short. For a broader comparison,
+select the matching model-suite profile instead.
+
+On DGX Spark:
+
+```bash
+PROFILE=configs/dgx-spark-model-suite.yaml
+```
+
+On an NVIDIA T4:
+
+```bash
+PROFILE=configs/nvidia-t4-model-suite.yaml
+```
+
+The expanded suite contains six trainable 640 px detectors:
+
+| Model ID | Checkpoint | Architecture role |
+| --- | --- | --- |
+| `yolo9t` | `LibreYOLO9t.pt` | small YOLOv9 CNN baseline |
+| `yolo9c` | `LibreYOLO9c.pt` | larger YOLOv9-c CNN |
+| `yolox-s` | `LibreYOLOXs.pt` | YOLOX CNN baseline |
+| `rtdetr-r18` | `LibreRTDETRr18.pt` | RT-DETR with a ResNet-18 backbone |
+| `dfine-n` | `LibreDFINEn.pt` | compact D-FINE transformer detector |
+| `deimv2-pico` | `LibreDEIMv2pico.pt` | compact DEIMv2 transformer detector |
+
+These checkpoints work with the base locked LibreYOLO install and support both
+prediction and training. The full suite contains 78 cases: 72 inference cases and
+6 training cases. Use `--model MODEL_ID` while preparing or running to stage it:
+
+```bash
+uv run lybench plan "$PROFILE" --model yolo9c
+uv run lybench prepare "$PROFILE" --model yolo9c
+uv run lybench run "$PROFILE" --model yolo9c
+```
+
+Classic `LibreDETR`, `LibreDeformableDETR`, `LibreDINODETR`, and `LibreLWDETR`
+checkpoints can also be placed in a local inference-only workload, but LibreYOLO
+1.5.0 does not implement training for those families. Their native published input
+sizes also differ from this 640 px suite, so they are not mixed into the default
+hardware comparison. RF-DETR is likewise omitted because it requires LibreYOLO's
+optional `rfdetr` dependencies; adding it would change the locked software stack.
+
 ## 3. Inspect and prepare the run
 
 Print the matrix before downloading or running anything:
@@ -78,8 +123,8 @@ Print the matrix before downloading or running anything:
 uv run lybench plan "$PROFILE"
 ```
 
-The unfiltered standard workload should contain 26 cases: 24 inference cases and
-2 training cases.
+An unfiltered baseline profile contains 26 cases: 24 inference and 2 training.
+An unfiltered model-suite profile contains 78 cases: 72 inference and 6 training.
 
 Download model weights and the small reference dataset before timing:
 

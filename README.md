@@ -60,6 +60,10 @@ uv run ruff check .
 - `configs/standard.yaml`: YOLOv9/YOLOX, batch 1/8, FP32/FP16, and training.
 - `configs/dgx-spark.yaml`: the standard CUDA matrix labelled for DGX Spark.
 - `configs/nvidia-t4.yaml`: the same comparison matrix labelled for a T4 GPU.
+- `configs/dgx-spark-model-suite.yaml`: six-model CNN/DETR training and inference
+  matrix for DGX Spark.
+- `configs/nvidia-t4-model-suite.yaml`: the same six-model matrix for a T4 GPU.
+- `configs/apple-m2-model-suite.yaml`: the same six-model matrix using Apple MPS.
 
 The DGX Spark and T4 profiles are ready to run as-is on their named platform. For
 other systems, copy `standard.yaml`, then set `execution.device` and
@@ -74,6 +78,22 @@ Useful filters:
 ```bash
 uv run lybench plan configs/standard.yaml --only inference --model yolo9t
 uv run lybench run configs/standard.yaml --only inference --model yolo9t
+```
+
+The expanded CUDA suites add YOLOv9-c, RT-DETR-R18, D-FINE-N, and DEIMv2-Pico.
+Run a single model first, then remove the filter for the full 78-case suite:
+
+```bash
+uv run lybench prepare configs/dgx-spark-model-suite.yaml --model yolo9c
+uv run lybench run configs/dgx-spark-model-suite.yaml --model yolo9c
+uv run lybench run configs/dgx-spark-model-suite.yaml
+```
+
+On an Apple M2, use the equivalent MPS profile:
+
+```bash
+uv run lybench prepare configs/apple-m2-model-suite.yaml --model yolo9c
+uv run lybench run configs/apple-m2-model-suite.yaml --model yolo9c
 ```
 
 Each run is written under `results/<UTC>-<git-sha>/`:

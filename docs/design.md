@@ -278,7 +278,10 @@ Commit three small starting workloads. `smoke.yaml` is inference-only (one
 flagship detection model, FP32, batch 1, one warmup, two measured iterations) and
 must work with `device: auto` on CPU. `training-smoke.yaml` uses the same model and
 `coco8.yaml` for one epoch. `standard.yaml` is the broader example above. These are
-examples, not a hard-coded model registry.
+examples, not a hard-coded model registry. Hardware-labelled baseline copies cover
+DGX Spark and T4. Separate model-suite copies add YOLOv9-c and representative
+RT-DETR, D-FINE, and DEIMv2 checkpoints without making the short baseline
+unexpectedly expensive.
 
 ## 6. Command-line interface
 
@@ -334,7 +337,10 @@ Proposed layout:
 ```text
 libreyolo_bench/
 ├── configs/
+│   ├── apple-m2-model-suite.yaml
+│   ├── dgx-spark-model-suite.yaml
 │   ├── dgx-spark.yaml
+│   ├── nvidia-t4-model-suite.yaml
 │   ├── nvidia-t4.yaml
 │   ├── smoke.yaml
 │   ├── standard.yaml
