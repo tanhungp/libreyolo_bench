@@ -1,0 +1,43 @@
+schema_version: 1
+name: smoke
+
+execution:
+  device: auto
+  platform_label: local
+  output_dir: results
+  continue_on_error: true
+  inference_timeout_seconds: 900
+
+models:
+  - id: yolo9t
+    checkpoint: LibreYOLO9t.pt
+    task: detect
+    init_kwargs: {}
+
+data:
+  yaml: coco8.yaml
+  inference_source: libreyolo:sample
+  split: val
+  allow_download_scripts: false
+
+inference:
+  enabled: true
+  scopes: [pipeline]
+  batch_sizes: [1]
+  image_sizes: [640]
+  precisions: [fp32]
+  warmup_iterations: 1
+  iterations: 2
+  repeats: 1
+  predict_kwargs:
+    conf: 0.25
+    iou: 0.45
+    max_det: 300
+    cuda_graph: false
+
+training:
+  enabled: false
+
+artifacts:
+  keep_checkpoints: false
+  keep_case_logs: true

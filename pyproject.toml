@@ -1,7 +1,43 @@
 [project]
 name = "libreyolo-bench"
 version = "0.1.0"
-description = "Add your description here"
+description = "A lightweight, reproducible benchmark harness for LibreYOLO models"
 readme = "README.md"
-requires-python = ">=3.9"
-dependencies = []
+requires-python = ">=3.10"
+dependencies = [
+    "libreyolo==1.5.0",
+    "psutil>=5.9,<8",
+    "pyyaml>=6,<7",
+]
+
+[project.scripts]
+lybench = "libreyolo_bench.cli:main"
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8,<9",
+    "ruff>=0.9,<1",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/libreyolo_bench"]
+
+[tool.pytest.ini_options]
+addopts = "-q"
+testpaths = ["tests"]
+markers = [
+    "integration: requires LibreYOLO and may download model/data assets",
+    "gpu: requires a CUDA-capable GPU",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+ignore = ["UP006", "UP007", "UP035"]

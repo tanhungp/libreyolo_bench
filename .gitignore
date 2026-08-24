@@ -8,3 +8,10 @@ wheels/
 
 # Virtual environments
 .venv
+
+# Benchmark-generated state
+results/
+weights/
+.lybench-transient/
+.pytest_cache/
+.ruff_cache/

@@ -1,6 +1,4 @@
-def main():
-    print("Hello from libreyolo-bench!")
-
+from libreyolo_bench.cli import main
 
 if __name__ == "__main__":
     main()

@@ -1,7 +1,9 @@
 # LibreYOLO Benchmark Harness — Design
 
-Status: proposed  
-Audience: implementation agent and benchmark operators  
+Status: implemented in v0.1.0
+
+Audience: implementation agent and benchmark operators
+
 Scope: first useful release (v1)
 
 ## 1. Summary
@@ -196,7 +198,7 @@ schema_version: 1
 name: standard
 
 execution:
-  device: auto                   # cpu, cuda, cuda:0, or auto
+  device: auto                   # cpu, mps, cuda, cuda:0, or auto
   platform_label: local          # e.g. dgx-spark or azure-nc8as-t4-v3
   output_dir: results
   continue_on_error: true
@@ -209,7 +211,7 @@ models:
 
 data:
   yaml: coco8.yaml
-  inference_source: assets/benchmark-images.txt
+  inference_source: libreyolo:sample
   split: val
   allow_download_scripts: false # never opt in implicitly
 
@@ -244,11 +246,13 @@ artifacts:
   keep_case_logs: true
 ```
 
-`inference_source` is either a directory or a UTF-8 text file containing one image
-path per line. Resolve relative paths against the workload file's directory, not
-the caller's current directory. Ignore blank lines and lines beginning with `#`.
-Sort directory discovery lexicographically. Record the resolved ordered list and
-its content hash.
+`inference_source` is either a directory, one image, a UTF-8 text file containing
+one image path per line, or the smoke-test token `libreyolo:sample`. The token
+resolves to LibreYOLO's packaged `SAMPLE_IMAGE`; record the actual resolved file
+and hash. Resolve relative paths against the workload file's directory, not the
+caller's current directory. Ignore blank lines and lines beginning with `#`. Sort
+directory discovery lexicographically. Record the resolved ordered list and its
+content hash.
 
 The initial matrix is the Cartesian product of:
 
@@ -262,8 +266,10 @@ The initial matrix is the Cartesian product of:
 
 Keep arbitrary LibreYOLO options in `init_kwargs`, `predict_kwargs`, and
 `training.kwargs`. The harness owns and rejects collisions for these keys:
-`model/checkpoint`, `task`, `device`, `source/data`, `batch`, and `imgsz`. This
-prevents a YAML override from making recorded dimensions disagree with execution.
+`model/checkpoint`, `task`, `device`, `source/data`, `batch`, `imgsz`, `project`,
+`name`, `exist_ok`, and `allow_download_scripts`. This prevents a YAML override
+from making recorded dimensions disagree with execution, bypassing the dataset
+script gate, or writing trainer files outside the case directory.
 
 Validation failures should name the full YAML path, bad value, and expected form,
 then exit before starting any worker.
@@ -335,6 +341,10 @@ libreyolo_bench/
 │   └── Dockerfile
 ├── docs/
 │   └── design.md
+├── scripts/
+│   ├── check_environment.py  # read-only pre-install compatibility report
+│   ├── run_transient.py      # isolated uv install and benchmark run
+│   └── rollback.py           # manifest-guarded transient-state removal
 ├── src/libreyolo_bench/
 │   ├── __init__.py
 │   ├── cli.py                 # argparse commands and exit codes
@@ -362,9 +372,9 @@ the need for an interface will be concrete.
 
 ### Responsibilities
 
-`config.py` contains typed, immutable case values after validation. It resolves
-paths, expands the matrix in stable order, creates a canonical JSON representation,
-and derives a short case ID from its SHA-256.
+`config.py` contains validated case mappings that callers treat as immutable. It
+resolves paths, expands the matrix in stable order, creates a canonical JSON
+representation, and derives a short case ID from its SHA-256.
 
 `runner.py` owns subprocesses, signal forwarding, status mapping, logs, and
 continuing after a failed case. It does not import `torch` or LibreYOLO in the
@@ -519,6 +529,9 @@ Runtime dependencies should remain small:
 - `PyYAML` for workload files; and
 - `psutil` for portable CPU/RAM information.
 
+LibreYOLO 1.5.0 requires Python 3.10 or newer. Set `.python-version` to 3.11 as a
+widely available cross-platform default while keeping `requires-python = ">=3.10"`.
+
 Use the Python standard library for CLI parsing, subprocesses, JSON, CSV,
 statistics, hashing, and timestamps. Development dependencies are `pytest` and a
 single formatter/linter such as Ruff. Do not require pandas, rich, hydra, pydantic,
@@ -537,6 +550,38 @@ container wherever architecture support permits.
 
 The Dockerfile must not bake model weights, datasets, result files, or credentials
 into the image. Platform-specific provisioning scripts do not belong in v1.
+
+### Compatibility and reversible transient execution
+
+Three cross-platform, standard-library Python scripts support machines used only
+temporarily for benchmarking:
+
+- `scripts/check_environment.py` is strictly read-only. It checks Python and uv,
+  free disk, CPU architecture, and (when requested) `nvidia-smi`. It supports JSON
+  output and must not create a virtual environment, install packages, pull a
+  container, or change host settings.
+- `scripts/run_transient.py CONFIG` creates `.lybench-transient/state.json` before
+  doing any setup. It directs `UV_PROJECT_ENVIRONMENT`, `UV_CACHE_DIR`,
+  `UV_PYTHON_INSTALL_DIR`, `LIBREYOLO_DATASETS_DIR`, `HF_HOME`, `TORCH_HOME`, and
+  `XDG_CACHE_HOME` beneath `.lybench-transient/`, runs the locked uv sync, and
+  executes the workload from `.lybench-transient/work/`. Consequently bare model
+  weights and relative results also remain beneath that root.
+- `scripts/rollback.py` reads and validates the state schema, unpredictable nonce,
+  repository path, exact transient root, and non-symlink target. It refuses the
+  repository root, home directory, filesystem root, a different checkout, a
+  missing/invalid manifest, or any path other than this repository's exact
+  `.lybench-transient` directory. `--dry-run` validates without deleting.
+
+Rollback removes the isolated virtual environment, uv/Python/model/dataset caches,
+weights, logs, and results. This is irreversible, so operators must copy desired
+results out first. It does not and cannot roll back NVIDIA drivers, CUDA, Docker,
+system packages, cloud resources, or user assets; the benchmark never mutates
+those. Container images pulled manually are likewise outside this rollback and
+must be removed explicitly by the operator if desired.
+
+The normal `uv sync` workflow is not described as reversible because it may reuse
+uv's global cache and a pre-existing project environment. Operators who need a
+clean rollback must use `run_transient.py` from the start.
 
 ## 12. Failure handling and cleanup
 

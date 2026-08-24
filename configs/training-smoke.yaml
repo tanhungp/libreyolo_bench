@@ -1,0 +1,40 @@
+schema_version: 1
+name: training-smoke
+
+execution:
+  device: auto
+  platform_label: local
+  output_dir: results
+  continue_on_error: false
+  inference_timeout_seconds: 900
+  training_timeout_seconds: null
+
+models:
+  - id: yolo9t
+    checkpoint: LibreYOLO9t.pt
+    task: detect
+    init_kwargs: {}
+
+data:
+  yaml: coco8.yaml
+  inference_source: libreyolo:sample
+  split: val
+  allow_download_scripts: false
+
+inference:
+  enabled: false
+
+training:
+  enabled: true
+  batch_sizes: [4]
+  image_sizes: [640]
+  repeats: 1
+  kwargs:
+    epochs: 1
+    workers: 0
+    seed: 0
+    pretrained: true
+
+artifacts:
+  keep_checkpoints: false
+  keep_case_logs: true

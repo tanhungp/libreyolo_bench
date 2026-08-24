@@ -1,0 +1,10 @@
+.git
+.venv
+.lybench-transient
+dist
+results
+weights
+**/__pycache__
+**/.pytest_cache
+**/.ruff_cache
+*.pyc
